@@ -8,7 +8,7 @@ members = [
 [workspace.dependencies]
 pdf-inspector = "=1.27.0"
 # The parser pdf-inspector uses, for the local page scan; kept on its version.
-lopdf = "0.47"
+lopdf = "0.48"
 anydoc = "=0.2.5"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 tempfile = "3"
