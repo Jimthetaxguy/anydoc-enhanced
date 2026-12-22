@@ -55,7 +55,7 @@ def parse_args() -> argparse.Namespace:
 
 def command_for(worker: pathlib.Path) -> list[str]:
     if sys.platform == "darwin":
-        return ["/usr/bin/sandbox-exec", "-n", "no-network", str(worker), "--anydoc-worker"]
+        return ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network*)", str(worker), "--anydoc-worker"]
     if sys.platform == "linux":
         return [str(worker), "--anydoc-worker"]
     raise RuntimeError("this evaluator requires Darwin or Linux worker containment")

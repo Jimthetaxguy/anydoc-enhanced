@@ -10142,7 +10142,7 @@ async fn unanswered_worker_error(child: &mut Child) -> DocumentError {
 
 #[cfg(target_os = "macos")]
 // Spelled out because macOS 27.4 kills any process started under the built-in
-// "no-network" profile name. These are the same rules.
+// "no-network" profile name.
 const MACOS_WORKER_SANDBOX_PROFILE: &str = "(version 1)(allow default)(deny network*)";
 
 #[cfg(target_os = "macos")]
