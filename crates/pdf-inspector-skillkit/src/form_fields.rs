@@ -1,10 +1,11 @@
 //! Form field values pdf-inspector 1.25.0 misreads or never reads.
 //!
 //! pdf-inspector writes each filled form field into the Markdown as its name
-//! and value, "payee_name: José García", from the form's field tree. It
-//! reads a field's name and text as UTF-8, while a PDF writes them in
-//! PDFDocEncoding or UTF-16, so an accented letter reads as "�" and a UTF-16
-//! value as "��\0J\0o\0s…" (upstream issue #504). And it reads a value only
+//! and value, "payee_name: José García", from the form's field tree. Before
+//! 1.27.2 it read a field's name and text as UTF-8, while a PDF writes them
+//! in PDFDocEncoding or UTF-16, so an accented letter read as "�" and a
+//! UTF-16 value as "��\0J\0o\0s…" (upstream issue #504); 1.27.2 decodes
+//! them, so those are no longer reported. And it reads a value only
 //! as a string, strings, or a name given on the field's own widget: a value
 //! kept on a field whose widgets are its kids, as every group of radio
 //! buttons keeps its choice, inherited from a field above, given by
@@ -587,15 +588,16 @@ impl<'a> Walk<'a> {
             return;
         };
         // A widget in a layer a reader hides shows no value, and
-        // pdf-inspector writes the value it holds all the same.
+        // pdf-inspector writes the value it holds all the same, decoded
+        // since 1.27.2 (#504).
         if self.layered(dictionary) {
-            if let Some((read, _)) = own
+            if let Some((_, meant)) = own
                 .filter(|_| !self.past)
                 .and_then(|own| self.value(kind, own))
             {
                 let page = self.written_page(id, dictionary);
                 self.values.hidden.push(FormValue {
-                    text: written(&name_read, &read),
+                    text: written(&name_meant, &meant),
                     pages: vec![page],
                 });
             }
@@ -1173,6 +1175,13 @@ mod tests {
                 "V" => Object::string_literal("1,000.00 superseded"), "P" => page,
                 "OC" => superseded,
             });
+            // An accented value in the layer, in PDFDocEncoding, which
+            // pdf-inspector writes decoded.
+            let city = document.add_object(dictionary! {
+                "FT" => "Tx", "T" => Object::string_literal("old_city"),
+                "V" => Object::String(b"S\xe3o Paulo".to_vec(), StringFormat::Literal),
+                "P" => page, "OC" => superseded,
+            });
             // A group whose one widget is in the layer shows no value.
             let widget = document.add_object(dictionary! {
                 "Subtype" => "Widget", "P" => page, "OC" => superseded,
@@ -1181,17 +1190,25 @@ mod tests {
                 "FT" => "Btn", "T" => Object::string_literal("filing_status"),
                 "V" => "Married", "Kids" => vec![widget.into()],
             });
-            (vec![old, group], vec![old, widget])
+            (vec![old, city, group], vec![old, city, widget])
         });
-        // With no layers, the group's value is shown and passed over.
+        // With no layers, the group's value is shown and passed over; the
+        // accented value is a candidate the Markdown check drops, as 1.27.2
+        // writes it decoded.
         let shown = values(&document, None);
         assert!(shown.hidden.is_empty());
         assert_eq!(
             shown.misread,
-            vec![FormValue {
-                text: "filing_status: Married".to_string(),
-                pages: vec![1]
-            }]
+            vec![
+                FormValue {
+                    text: "São Paulo".to_string(),
+                    pages: vec![1]
+                },
+                FormValue {
+                    text: "filing_status: Married".to_string(),
+                    pages: vec![1]
+                }
+            ]
         );
         let superseded = layer.expect("a layer");
         let catalog = document
@@ -1214,10 +1231,16 @@ mod tests {
         assert!(hidden.misread.is_empty(), "{:?}", hidden.misread);
         assert_eq!(
             hidden.hidden,
-            vec![FormValue {
-                text: "old_balance: 1,000.00 superseded".to_string(),
-                pages: vec![1]
-            }]
+            vec![
+                FormValue {
+                    text: "old_balance: 1,000.00 superseded".to_string(),
+                    pages: vec![1]
+                },
+                FormValue {
+                    text: "old_city: São Paulo".to_string(),
+                    pages: vec![1]
+                }
+            ]
         );
     }
 
