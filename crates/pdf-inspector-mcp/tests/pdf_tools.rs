@@ -3582,8 +3582,8 @@ fn form_values_pdf_inspector_garbles_or_leaves_out_are_reported() {
         widget("150 636 400 652")
     );
     // The group's widgets each hold "Off" of their own, which pdf-inspector
-    // reads and skips; a value given by reference; and a garbled value on
-    // a hidden widget, which no viewer shows.
+    // reads and skips; a value given by reference; and a value it leaves
+    // out on a hidden widget, which no viewer shows.
     let off_single = format!(
         "<< /Parent 6 0 R /AS /Off /V /Off {} >>",
         widget("72 680 84 692")
@@ -3597,7 +3597,7 @@ fn form_values_pdf_inspector_garbles_or_leaves_out_are_reported() {
         widget("150 696 400 712")
     );
     let hidden = format!(
-        "<< /FT /Tx /T (city) /V <53E36F205061756C6F> /F 2 {} >>",
+        "<< /FT /Tx /T (payee_city) /V 7 0 R /F 2 {} >>",
         widget("150 666 400 682")
     );
     let documents = [
@@ -3606,7 +3606,7 @@ fn form_values_pdf_inspector_garbles_or_leaves_out_are_reported() {
         filled_form_pdf(&[(6, &amount)], &[6]),
         filled_form_pdf(&[(6, &status), (7, &off_single), (8, &off_joint)], &[7, 8]),
         filled_form_pdf(&[(6, &referred), (7, "(Springfield)")], &[6]),
-        filled_form_pdf(&[(6, &hidden)], &[6]),
+        filled_form_pdf(&[(6, &hidden), (7, "(Springfield)")], &[6]),
     ];
     let mut calls = Vec::new();
     for (index, pdf) in documents.iter().enumerate() {

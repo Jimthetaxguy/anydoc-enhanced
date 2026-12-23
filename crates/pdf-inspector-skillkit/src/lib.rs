@@ -1231,7 +1231,7 @@ impl PdfInfo {
         if !pages.is_empty() {
             self.warnings.push(PdfWarning::new(
                 PDF_WARNING_FORM_VALUES_MISREAD,
-                "On these pages pdf-inspector 1.25.0 garbles or leaves out values filled into the form: it reads accented or UTF-16 names and values byte by byte, as in \"S\u{FFFD}o Paulo\", and writes a value only where the field's own widget holds it as text, so the choice of a group of radio buttons, and a value inherited, given by reference, or kept as a stream or rich text, are left out; read the form's values another way.",
+                "On these pages pdf-inspector leaves out or misreads values filled into the form: it writes a value only where the field's own widget holds it as text, so the choice of a group of radio buttons, and a value inherited, given by reference, or kept as a stream or rich text, are left out; read the form's values another way.",
                 pages,
             ));
         }
