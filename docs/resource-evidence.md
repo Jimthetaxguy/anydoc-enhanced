@@ -113,7 +113,7 @@ affected.
 The document lanes enforce an 8 MiB Markdown cap and a 15-second deadline.
 The PDF lane enforces a 128 MiB response cap and a 25-second deadline. Linux
 additionally applies a 1 GiB `RLIMIT_AS` and a seccomp network-denial filter.
-Darwin launches the worker under the macOS named `no-network` profile. Darwin
+Darwin launches the worker under an inline `sandbox-exec` profile that denies network access. Darwin
 and other non-Linux hosts do not yet have an equivalent production memory
 ceiling. On hosts without a worker sandbox, PDF tools parse in-process, as
 they did before this refresh. Therefore this evidence:
