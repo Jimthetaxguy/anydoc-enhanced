@@ -3918,6 +3918,7 @@ fn annotated_statement_pdf(flattened: bool) -> Vec<u8> {
 /// form its appearance draws, with a text box set off the page; and, when
 /// `stamps` is given, as many stamps sharing the Flate `appearance`, which
 /// the check reads once and within its bounds.
+#[cfg(target_os = "linux")]
 fn stamped_statement_pdf(stamps: usize, appearance: &[u8]) -> Vec<u8> {
     let first_stamp = 10;
     let mut annotations = vec!["6 0 R".to_string(), "7 0 R".to_string()];
