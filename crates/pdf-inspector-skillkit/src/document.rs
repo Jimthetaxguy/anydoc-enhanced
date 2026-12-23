@@ -10141,13 +10141,15 @@ async fn unanswered_worker_error(child: &mut Child) -> DocumentError {
 }
 
 #[cfg(target_os = "macos")]
-const MACOS_WORKER_SANDBOX_PROFILE: &str = "no-network";
+// Spelled out because macOS 27.4 kills any process started under the built-in
+// "no-network" profile name.
+const MACOS_WORKER_SANDBOX_PROFILE: &str = "(version 1)(allow default)(deny network*)";
 
 #[cfg(target_os = "macos")]
 fn worker_command(executable: PathBuf) -> Command {
     let mut command = Command::new("/usr/bin/sandbox-exec");
     command
-        .arg("-n")
+        .arg("-p")
         .arg(MACOS_WORKER_SANDBOX_PROFILE)
         .arg(executable)
         .arg(WORKER_ARG);
@@ -18184,19 +18186,24 @@ mod tests {
             .into_document_error(),
             DocumentError::Unrecognized
         ));
-        let converted =
-            document_worker_response(WORKER_CONVERT, &document_frame("csv", b"a,b\n1,2\n"));
-        assert!(converted
-            .markdown
-            .is_some_and(|markdown| markdown.contains('1')));
-        let found = converted.classified.expect("classification");
-        assert_eq!(
-            (found.kind, found.variant),
-            (Some(DocumentKind::Csv), Some(DocumentVariant::Csv))
-        );
-        // A variant's own code still converts, unclassified.
-        let converted = document_worker_response(DocumentVariant::Csv.worker_code(), b"a,b\n1,2\n");
-        assert!(converted.markdown.is_some() && converted.classified.is_none());
+        // CSV converts only where the worker has a memory ceiling.
+        #[cfg(target_os = "linux")]
+        {
+            let converted =
+                document_worker_response(WORKER_CONVERT, &document_frame("csv", b"a,b\n1,2\n"));
+            assert!(converted
+                .markdown
+                .is_some_and(|markdown| markdown.contains('1')));
+            let found = converted.classified.expect("classification");
+            assert_eq!(
+                (found.kind, found.variant),
+                (Some(DocumentKind::Csv), Some(DocumentVariant::Csv))
+            );
+            // A variant's own code still converts, unclassified.
+            let converted =
+                document_worker_response(DocumentVariant::Csv.worker_code(), b"a,b\n1,2\n");
+            assert!(converted.markdown.is_some() && converted.classified.is_none());
+        }
     }
 
     #[cfg(unix)]
