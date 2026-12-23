@@ -225,7 +225,7 @@ fn worker_sandbox_denies_network_access() {
         .expect("loopback listener address")
         .port();
     let script = format!(
-        "#!/bin/sh\n/usr/bin/python3 -c \"import socket; s=socket.socket(); s.settimeout(1); s.connect((127.0.0.1,{port}))\" >/dev/null 2>&1\nexit 0\n"
+        "#!/bin/sh\n/usr/bin/python3 -c \"import socket; s=socket.socket(); s.settimeout(1); s.connect(('127.0.0.1',{port}))\" >/dev/null 2>&1\nexit 0\n"
     );
     std::fs::write(&worker, script).expect("write network worker");
     let mut permissions = std::fs::metadata(&worker)
