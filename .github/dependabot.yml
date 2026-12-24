@@ -5,6 +5,13 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    ignore:
+      # The local page scans mirror how pdf-inspector reads a PDF, and
+      # pdf-inspector 1.27.x is still on lopdf 0.45. lopdf 0.48 changes font
+      # encoding order and inline-image parsing (see #75). Lift this once
+      # pdf-inspector moves to a newer lopdf.
+      - dependency-name: "lopdf"
+        versions: [">=0.48.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
